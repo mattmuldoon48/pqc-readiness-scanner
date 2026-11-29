@@ -82,3 +82,35 @@ def test_cli_invalid_pattern_type_reports_configuration_error(tmp_path: Path):
     assert "patterns" in completed.stdout
     assert "Traceback" not in completed.stderr
     assert not output.exists()
+
+
+def test_cli_invalid_baseline_preserves_existing_reports(tmp_path: Path):
+    target = tmp_path / "app"
+    target.mkdir()
+    source = target / "key.pem"
+    source.write_text("-----BEGIN RSA PRIVATE KEY-----\n", encoding="utf-8")
+    baseline = tmp_path / "baseline.json"
+    baseline.write_text(json.dumps({"findings": []}), encoding="utf-8")
+    output = tmp_path / "reports"
+    env = os.environ.copy()
+    env["PYTHONPATH"] = "src"
+    command = [
+        sys.executable, "-m", "pqc_scanner", "scan", str(target),
+        "--out", str(output), "--baseline", str(baseline),
+    ]
+    initial = subprocess.run(
+        command, check=False, text=True, capture_output=True, env=env,
+    )
+    assert initial.returncode == 0, initial.stderr + initial.stdout
+    original = {path.name: path.read_bytes() for path in output.iterdir()}
+    assert "baseline_diff.json" in original
+
+    source.write_text("-----BEGIN RSA PUBLIC KEY-----\n", encoding="utf-8")
+    baseline.write_text('{"findings":', encoding="utf-8")
+
+    failed = subprocess.run(
+        command, check=False, text=True, capture_output=True, env=env,
+    )
+
+    assert failed.returncode == 1, failed.stderr + failed.stdout
+    assert {path.name: path.read_bytes() for path in output.iterdir()} == original

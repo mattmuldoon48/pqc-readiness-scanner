@@ -125,7 +125,7 @@ CSV quoting preserves cell values but does not neutralize spreadsheet formulas. 
 
 ### Reports after a failed run
 
-An invalid target or missing/invalid rules file fails before report generation, leaving any previous reports in place. Those files do not describe the failed attempt. Report writes themselves are not atomic: a filesystem error partway through writing can leave some files refreshed and others old, absent, or incomplete.
+An invalid target or missing/invalid rules or baseline file fails before report files are written, leaving any previous reports in place. Those files do not describe the failed attempt. Report writes themselves are not atomic: a filesystem error partway through writing can leave some files refreshed and others old, absent, or incomplete.
 
 Treat a report set as the current run's output only after the scan command succeeds. Use a distinct output directory per run when preserving historical successful results matters. For example, gate inspection on success:
 
