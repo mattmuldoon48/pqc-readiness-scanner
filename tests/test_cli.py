@@ -114,3 +114,34 @@ def test_cli_invalid_baseline_preserves_existing_reports(tmp_path: Path):
 
     assert failed.returncode == 1, failed.stderr + failed.stdout
     assert {path.name: path.read_bytes() for path in output.iterdir()} == original
+
+
+def test_cli_partial_scan_preserves_warnings_in_reports(tmp_path: Path):
+    target = tmp_path / "app"
+    target.mkdir()
+    (target / "key.pem").write_text(
+        "-----BEGIN RSA PRIVATE KEY-----\n", encoding="utf-8",
+    )
+    (target / "binary.dat").write_bytes(b"\x00-----BEGIN RSA PUBLIC KEY-----\n")
+    output = tmp_path / "reports"
+    env = os.environ.copy()
+    env["PYTHONPATH"] = "src"
+
+    completed = subprocess.run(
+        [
+            sys.executable, "-m", "pqc_scanner", "scan", str(target),
+            "--out", str(output),
+        ],
+        check=False, text=True, capture_output=True, env=env,
+    )
+
+    assert completed.returncode == 0, completed.stderr + completed.stdout
+    inventory = json.loads((output / "crypto_inventory.json").read_text(encoding="utf-8"))
+    assert inventory["files_scanned"] == 1
+    assert {finding["file_path"] for finding in inventory["findings"]} == {"key.pem"}
+    assert "rsa_private_key_marker" in {
+        finding["rule_id"] for finding in inventory["findings"]
+    }
+    assert [warning["file_path"] for warning in inventory["warnings"]] == ["binary.dat"]
+    markdown = (output / "pqc_readiness_report.md").read_text(encoding="utf-8")
+    assert "`binary.dat`" in markdown.partition("## Warnings\n")[2]
