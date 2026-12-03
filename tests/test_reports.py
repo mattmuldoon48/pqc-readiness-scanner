@@ -346,3 +346,45 @@ def test_sarif_artifact_locations_are_uri_encoded(tmp_path: Path):
         "artifactLocation"
     ]["uri"]
     assert uri == "dir%20%23/key.pem"
+
+
+def test_sarif_severity_is_independent_of_contextual_risk(tmp_path: Path):
+    target = tmp_path / "app"
+    (target / "prod").mkdir(parents=True)
+    for relative_path in ("README.md", "prod/key.pem"):
+        (target / relative_path).write_text("RSA", encoding="utf-8")
+    rules_path = tmp_path / "rules.yml"
+    rules_path.write_text(
+        "rules:\n"
+        "  - id: rsa_config\n"
+        "    name: RSA configuration\n"
+        "    description: Match RSA configuration references\n"
+        "    patterns: ['RSA']\n"
+        "    crypto_family: RSA\n"
+        "    usage_category: config\n"
+        "    severity: high\n"
+        "    reason: Inventory classical cryptography\n"
+        "    recommendation: Review migration options\n",
+        encoding="utf-8",
+    )
+
+    result = scan_path(target, rules_path=rules_path)
+    paths = write_reports(result, tmp_path / "reports")
+    sarif = json.loads(paths["sarif"].read_text(encoding="utf-8"))
+    run, = sarif["runs"]
+    findings = {
+        finding["locations"][0]["physicalLocation"]["artifactLocation"]["uri"]: finding
+        for finding in run["results"]
+    }
+
+    assert {
+        path: (finding["level"], finding["properties"]["risk_level"])
+        for path, finding in findings.items()
+    } == {
+        "README.md": ("error", "medium"),
+        "prod/key.pem": ("error", "critical"),
+    }
+    assert findings["README.md"]["properties"]["risk_score"] < findings["prod/key.pem"]["properties"]["risk_score"]
+    rule, = run["tool"]["driver"]["rules"]
+    assert rule["id"] == "rsa_config"
+    assert rule["properties"]["severity"] == "high"
