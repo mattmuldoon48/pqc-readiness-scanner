@@ -121,6 +121,8 @@ A successful scan exits with status `0` even when it finds critical issues or sk
 
 Generated reports are source-derived artifacts, not sanitized exports. They retain filenames and matched snippets without secret redaction; whitespace normalization and the 160-character snippet limit are not redaction. Custom patterns can capture sensitive values. The inventory includes absolute target and rules paths, Markdown includes the scan root, and baseline comparisons can retain earlier finding evidence. Review and redact a separate sharing copy before public commits, ticket attachments, or external uploads. Restrict access to originals and keep inventories used for automation or baselines unchanged.
 
+Markdown code spans preserve literal backticks in matched evidence and in scan-root, warning, and baseline paths; this formatting does not sanitize or redact those values.
+
 CSV quoting preserves cell values but does not neutralize spreadsheet formulas. Even a filename can be formula-like, such as `=1+1`, which a spreadsheet may interpret as a formula. When reviewing reports from untrusted source trees, import CSV columns as text with formula interpretation disabled rather than opening the CSV directly.
 
 ### Reports after a failed run

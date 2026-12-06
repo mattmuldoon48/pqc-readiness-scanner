@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import csv
 import json
+import re
 from pathlib import Path
 from urllib.parse import quote
 
@@ -72,7 +73,7 @@ def render_markdown(result: ScanResult, baseline_diff: BaselineDiff | None = Non
         "",
         "## Scan Summary",
         "",
-        f"- Target: `{result.target_path}`",
+        f"- Target: {_inline_code(result.target_path)}",
         f"- Files scanned: {result.files_scanned}",
         f"- Total findings: {result.summary.total_findings}",
         f"- Highest risk score: {result.summary.highest_risk_score}",
@@ -117,7 +118,7 @@ def render_markdown(result: ScanResult, baseline_diff: BaselineDiff | None = Non
                     escape_md(location),
                     escape_md(finding.crypto_family),
                     escape_md(finding.usage_category),
-                    f"`{escape_md(finding.matched_text)}`",
+                    _inline_code(escape_md(finding.matched_text)),
                     escape_md(finding.recommendation),
                 ]
             )
@@ -127,14 +128,14 @@ def render_markdown(result: ScanResult, baseline_diff: BaselineDiff | None = Non
     if result.warnings:
         lines.extend(["", "## Warnings", ""])
         for warning in result.warnings:
-            lines.append(f"- `{escape_md(warning.file_path)}`: {escape_md(warning.message)}")
+            lines.append(f"- {_inline_code(warning.file_path)}: {escape_md(warning.message)}")
 
     if baseline_diff is not None:
         lines.extend([
             "",
             "## Baseline Diff",
             "",
-            f"- Baseline: `{baseline_diff.baseline_path}`",
+            f"- Baseline: {_inline_code(baseline_diff.baseline_path)}",
             f"- New findings: {baseline_diff.new_count}",
             f"- Resolved findings: {baseline_diff.resolved_count}",
             f"- Unchanged findings: {baseline_diff.unchanged_count}",
@@ -222,3 +223,13 @@ def sarif_level(severity: str) -> str:
 
 def escape_md(value: object) -> str:
     return str(value).replace("|", "\\|").replace("\n", " ")
+
+
+def _inline_code(value: object) -> str:
+    text = str(value).replace("\n", " ")
+    delimiter = "`" * (max((len(run) for run in re.findall(r"`+", text)), default=0) + 1)
+    if text.startswith("`") or text.endswith("`") or (
+        text.startswith(" ") and text.endswith(" ") and text.strip()
+    ):
+        text = f" {text} "
+    return f"{delimiter}{text}{delimiter}"

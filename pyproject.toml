@@ -16,7 +16,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0"]
+dev = ["pytest>=8.0", "markdown-it-py>=2.0"]
 
 [project.scripts]
 pqc-scanner = "pqc_scanner.cli:main"

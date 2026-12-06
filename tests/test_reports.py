@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 
 import pytest
+from markdown_it import MarkdownIt
 
 from pqc_scanner.baseline import (
     BaselineLoadError,
@@ -388,3 +389,42 @@ def test_sarif_severity_is_independent_of_contextual_risk(tmp_path: Path):
     rule, = run["tool"]["driver"]["rules"]
     assert rule["id"] == "rsa_config"
     assert rule["properties"]["severity"] == "high"
+
+
+def test_markdown_preserves_literal_code_evidence_and_paths(tmp_path: Path):
+    target = tmp_path / "app`|name"
+    target.mkdir()
+    evidence = "`RSA``legacy|key`"
+    (target / "key.pem").write_text(evidence + "\n", encoding="utf-8")
+    warning_path = "binary`|file.dat"
+    (target / warning_path).write_bytes(b"\x00")
+    rules_path = tmp_path / "rules.yml"
+    rules_path.write_text(
+        "rules:\n"
+        "  - id: rsa_literal\n"
+        "    name: RSA literal\n"
+        "    description: Match RSA evidence\n"
+        "    patterns: ['.*RSA.*']\n"
+        "    crypto_family: RSA\n"
+        "    usage_category: config\n"
+        "    severity: high\n"
+        "    reason: Inventory classical cryptography\n"
+        "    recommendation: Review migration options\n",
+        encoding="utf-8",
+    )
+    result = scan_path(target, rules_path=rules_path)
+    baseline_paths = write_reports(result, tmp_path / "baseline`|reports")
+
+    paths = write_reports(result, tmp_path / "reports", baseline_path=baseline_paths["json"])
+    markdown = paths["markdown"].read_text(encoding="utf-8")
+    tokens = MarkdownIt().enable("table").parse(markdown)
+    code_spans = {
+        child.content
+        for token in tokens
+        for child in (token.children or [])
+        if child.type == "code_inline"
+    }
+
+    assert {evidence, str(result.target_path), warning_path, str(baseline_paths["json"])} <= code_spans
+    inventory = json.loads(paths["json"].read_text(encoding="utf-8"))
+    assert [finding["matched_text"] for finding in inventory["findings"]] == [evidence]
