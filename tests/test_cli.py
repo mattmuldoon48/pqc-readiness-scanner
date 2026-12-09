@@ -84,6 +84,43 @@ def test_cli_invalid_pattern_type_reports_configuration_error(tmp_path: Path):
     assert not output.exists()
 
 
+def test_cli_duplicate_rule_ids_reject_entire_scan(tmp_path: Path):
+    target = tmp_path / "app"
+    target.mkdir()
+    (target / "crypto.txt").write_text("RSA ECDSA\n", encoding="utf-8")
+    rule = {
+        "id": "shared_marker",
+        "name": "RSA marker",
+        "description": "Find RSA references",
+        "patterns": ["RSA"],
+        "crypto_family": "RSA",
+        "usage_category": "config",
+        "severity": "high",
+        "reason": "Inventory",
+        "recommendation": "Review",
+    }
+    rules = tmp_path / "rules.yml"
+    rules.write_text(json.dumps({"rules": [
+        rule,
+        {**rule, "name": "ECDSA marker", "patterns": ["ECDSA"], "crypto_family": "ECC"},
+    ]}), encoding="utf-8")
+    output = tmp_path / "reports"
+    env = os.environ.copy()
+    env["PYTHONPATH"] = "src"
+
+    completed = subprocess.run(
+        [
+            sys.executable, "-m", "pqc_scanner", "scan", str(target),
+            "--rules", str(rules), "--out", str(output),
+        ],
+        check=False, text=True, capture_output=True, env=env,
+    )
+
+    assert completed.returncode == 1
+    assert "shared_marker" in completed.stdout
+    assert not output.exists()
+
+
 def test_cli_invalid_baseline_preserves_existing_reports(tmp_path: Path):
     target = tmp_path / "app"
     target.mkdir()
