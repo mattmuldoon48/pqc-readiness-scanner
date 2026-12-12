@@ -273,16 +273,16 @@
     },
     {
       "confidence": "medium",
-      "crypto_family": "RSA",
+      "crypto_family": "Unidentified PEM key algorithm",
       "file_path": "jwt_config.json",
       "line_number": 5,
       "matched_text": "-----BEGIN PUBLIC KEY-----",
-      "reason": "Public key material helps inventory RSA trust anchors and integration points.",
-      "recommendation": "Confirm algorithm and owner; include the trust chain in PQC migration planning.",
+      "reason": "A generic public-key container identifies an inventory point but does not establish whether the key is RSA, ECC, or another algorithm.",
+      "recommendation": "Inspect the encoded algorithm and owning trust relationship before assigning migration priority.",
       "risk_level": "medium",
       "risk_score": 45,
-      "rule_id": "rsa_public_key_marker",
-      "rule_name": "RSA public key marker",
+      "rule_id": "generic_public_key_marker",
+      "rule_name": "Algorithm-unidentified public key marker",
       "severity": "medium",
       "usage_category": "public_key"
     },
@@ -542,8 +542,8 @@
       "usage_category": "certificate"
     }
   ],
-  "generated_at": "2026-06-26T03:54:03.588856+00:00",
-  "rules_path": "/Users/matthewmuldoon/Desktop/resume projects/pqc-readiness-scanner/src/pqc_scanner/rules/default_rules.yml",
+  "generated_at": "2026-12-12T20:49:22.016208+00:00",
+  "rules_path": "src/pqc_scanner/rules/default_rules.yml",
   "summary": {
     "average_risk_score": 83.22,
     "by_crypto_family": {
@@ -551,8 +551,9 @@
       "EdDSA": 2,
       "JWT public-key signatures": 11,
       "OpenSSL": 2,
-      "RSA": 10,
+      "RSA": 9,
       "SSH public-key cryptography": 2,
+      "Unidentified PEM key algorithm": 1,
       "X.509 certificates": 4
     },
     "by_severity": {
@@ -575,7 +576,7 @@
     "highest_risk_score": 100,
     "total_findings": 36
   },
-  "target_path": "/Users/matthewmuldoon/Desktop/resume projects/pqc-readiness-scanner/examples/mock_enterprise_app",
+  "target_path": "examples/mock_enterprise_app",
   "tool": "pqc-readiness-scanner",
   "warnings": []
 }

@@ -507,14 +507,14 @@
             }
           ],
           "message": {
-            "text": "RSA public_key: -----BEGIN PUBLIC KEY-----. Confirm algorithm and owner; include the trust chain in PQC migration planning."
+            "text": "Unidentified PEM key algorithm public_key: -----BEGIN PUBLIC KEY-----. Inspect the encoded algorithm and owning trust relationship before assigning migration priority."
           },
           "properties": {
             "confidence": "medium",
             "risk_level": "medium",
             "risk_score": 45
           },
-          "ruleId": "rsa_public_key_marker"
+          "ruleId": "generic_public_key_marker"
         },
         {
           "level": "warning",
@@ -1015,6 +1015,22 @@
             },
             {
               "fullDescription": {
+                "text": "Inspect the encoded algorithm and owning trust relationship before assigning migration priority."
+              },
+              "id": "generic_public_key_marker",
+              "name": "Algorithm-unidentified public key marker",
+              "properties": {
+                "confidence": "medium",
+                "crypto_family": "Unidentified PEM key algorithm",
+                "severity": "medium",
+                "usage_category": "public_key"
+              },
+              "shortDescription": {
+                "text": "A generic public-key container identifies an inventory point but does not establish whether the key is RSA, ECC, or another algorithm."
+              }
+            },
+            {
+              "fullDescription": {
                 "text": "Identify issuers, verifiers, key rotation flows, and standards-compatible PQC or hybrid token signing options."
               },
               "id": "jwt_classical_algorithms",
@@ -1075,22 +1091,6 @@
               },
               "shortDescription": {
                 "text": "Private RSA keys are directly impacted by cryptographically relevant quantum computers and are high-value migration inventory."
-              }
-            },
-            {
-              "fullDescription": {
-                "text": "Confirm algorithm and owner; include the trust chain in PQC migration planning."
-              },
-              "id": "rsa_public_key_marker",
-              "name": "RSA public key marker",
-              "properties": {
-                "confidence": "medium",
-                "crypto_family": "RSA",
-                "severity": "medium",
-                "usage_category": "public_key"
-              },
-              "shortDescription": {
-                "text": "Public key material helps inventory RSA trust anchors and integration points."
               }
             },
             {

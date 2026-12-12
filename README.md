@@ -1,8 +1,10 @@
 # PQC Readiness Scanner
 
-A lightweight Python CLI that scans a code or configuration folder for deterministic evidence of quantum-vulnerable cryptography and writes a post-quantum cryptography readiness report.
+This Python CLI inventories cryptography references in local code, configuration and documentation. It produces JSON, Markdown, CSV and SARIF reports for migration planning. Teams can review new high-severity matches against a saved baseline.
 
-This is a practical quantum-adjacent cybersecurity project. It builds a cryptographic inventory for migration planning. It does **not** implement post-quantum algorithms, does **not** simulate quantum computing, and is **not** a production cryptographic audit.
+[Read the sample report](reports/mock_enterprise_app/pqc_readiness_report.md) · [Inspect the baseline diff](reports/mock_enterprise_app/baseline_diff.json) · [Try the CI check](#check-new-findings-in-ci)
+
+The [mock application](examples/mock_enterprise_app) produced **39 indicators across seven files**. The bundled policy removes three documentation-only certificate references, leaving **36**. Nine are RSA indicators. One generic public-key marker has an unidentified algorithm, so an owner must inspect it before assigning a family. Text matches identify evidence for review. They cannot confirm runtime use or establish migration readiness by themselves.
 
 ## Why this matters
 
@@ -47,7 +49,7 @@ python -m pip install -e ".[dev]"
 ## Run
 
 ```bash
-python -m pqc_scanner scan examples/mock_enterprise_app --out reports/mock_enterprise_app
+python -m pqc_scanner scan examples/mock_enterprise_app --out reports/review_run
 ```
 
 Choose an output directory separate from the scan target: `--out` cannot be the target itself or an ancestor of it. A directory nested inside the target is allowed, but its entire contents are excluded from scanning, including on later runs, so generated reports do not become new findings. Reserve that directory for reports rather than source files you want scanned; the example above keeps reports outside the target altogether.
@@ -64,14 +66,36 @@ After changing the target, compare against that saved inventory using the same s
 
 ```bash
 python -m pqc_scanner scan examples/mock_enterprise_app \
-  --out reports/mock_enterprise_app \
+  --out reports/comparison \
   --suppressions examples/mock_enterprise_app/.pqc-scanner-ignore.yml \
   --baseline reports/previous/crypto_inventory.json
 ```
 
 Keep `reports/previous` unchanged while comparing later scans; rerunning the first command replaces that baseline. With no source or suppression changes, the comparison reports no new or resolved findings.
 
-To customize detection rules, copy the bundled YAML and edit the copy before scanning:
+### Check new findings in CI
+
+Use a separate output directory so the approved baseline stays unchanged. This example compares the current mock app to the checked-in, suppression-aware inventory.
+
+```bash
+python -m pqc_scanner scan examples/mock_enterprise_app \
+  --suppressions examples/mock_enterprise_app/.pqc-scanner-ignore.yml \
+  --baseline reports/mock_enterprise_app/crypto_inventory.json \
+  --fail-on-new-high --out reports/ci_mock_comparison
+```
+
+| Exit status | Meaning |
+| --- | --- |
+| `0` | Reports written. The gate was disabled or found no new high or critical entries. |
+| `1` | Scan, configuration, baseline validation or report write failed. |
+| `2` | Invalid command line, including use of the gate without a baseline. |
+| `3` | Reports written. At least one new, unsuppressed high or critical entry needs review. |
+
+The gate checks rule **severity** on new entries only. A higher score or a change in severity on an unchanged entry does not trigger it. Check warnings separately for unreadable, oversized and likely binary files. A [CLI regression test](tests/test_baseline_gate.py) moves an ECDSA mention from line 1 to line 2 and gets status `0`. A second occurrence on line 3 triggers status `3`. Review the new rows in `baseline_diff.json` before accepting a new baseline.
+
+### Customize the rules
+
+Copy the bundled YAML and edit the copy before scanning.
 
 ```bash
 cp src/pqc_scanner/rules/default_rules.yml custom_rules.yml
@@ -111,11 +135,11 @@ Use `crypto_inventory.json` as the source of truth for automation, `pqc_readines
 
 Finding paths and SARIF locations are relative to the **scanned target**, not `--out` or necessarily the repository root; line numbers are one-based. For the example scan above, `auth_service.py` means `examples/mock_enterprise_app/auth_service.py`, not a file under the report directory or at the checkout root.
 
-SARIF URI-encodes those relative paths but does not embed the scan root. Configure the receiving tool's source root or path mapping to the scanned directory; moving the SARIF file does not rebase its source locations. The companion inventory's `target_path` records the original absolute scan root, which may need remapping on another machine.
+SARIF URI-encodes those relative paths but does not embed the scan root. Configure the receiving tool's source root or path mapping to the scanned directory; moving the SARIF file does not rebase its source locations. An ordinary CLI inventory records the absolute scan root in `target_path`. The published mock reports use repository-relative metadata for portability.
 
 Finding totals count retained inventory entries, not unique keys/assets or every regex hit. Repeated matches with the same reported snippet, rule, line number, and file collapse to one finding, including matches from overlapping patterns. Different files, lines, rules, or reported snippets remain separate entries, so one source line can still contribute multiple findings.
 
-A successful scan exits with status `0` even when it finds critical issues or skips files with warnings; this signals scan completion, not a clean security assessment. For CI gates, inspect `findings` and `summary` in `crypto_inventory.json` rather than relying on the exit status alone. Review its `warnings` array, or the Markdown report's `Warnings` section, for oversized, unreadable, or likely binary files that were skipped.
+By default, a completed scan exits with status `0` even when critical findings or warnings are present. Enable [the baseline gate](#check-new-findings-in-ci) to block new high or critical entries. Check the inventory's `warnings` array for files the scanner skipped.
 
 ### Handling report artifacts
 
@@ -129,7 +153,7 @@ CSV quoting preserves cell values but does not neutralize spreadsheet formulas. 
 
 An invalid target or missing/invalid rules or baseline file fails before report files are written, leaving any previous reports in place. Those files do not describe the failed attempt. Report writes themselves are not atomic: a filesystem error partway through writing can leave some files refreshed and others old, absent, or incomplete.
 
-Treat a report set as the current run's output only after the scan command succeeds. Use a distinct output directory per run when preserving historical successful results matters. For example, gate inspection on success:
+Only statuses `0` and `3` indicate that the current reports were fully written. Use a distinct output directory per run when preserving historical successful results matters. For example, gate inspection on success:
 
 ```bash
 python -m pqc_scanner scan examples/mock_enterprise_app \
@@ -137,19 +161,21 @@ python -m pqc_scanner scan examples/mock_enterprise_app \
   python -m json.tool reports/review_run/crypto_inventory.json
 ```
 
-The JSON inspection runs only after successful report generation; success still does not imply zero findings or complete scan coverage.
+The shell example runs the JSON inspection only when the command exits with status `0`. With the optional gate enabled, collect reports on status `3` as well.
 
 ## Sample output
+
+The first command under [Run](#run) uses the default rules without a suppression policy.
 
 ```text
 PQC Readiness Scan Complete
 Files scanned: 7
 Findings: 39
 Highest risk: 100
-json: reports/mock_enterprise_app/crypto_inventory.json
-markdown: reports/mock_enterprise_app/pqc_readiness_report.md
-csv: reports/mock_enterprise_app/risk_summary.csv
-sarif: reports/mock_enterprise_app/pqc_findings.sarif
+json: reports/review_run/crypto_inventory.json
+markdown: reports/review_run/pqc_readiness_report.md
+csv: reports/review_run/risk_summary.csv
+sarif: reports/review_run/pqc_findings.sarif
 ```
 
 A Markdown finding row looks like:
@@ -157,6 +183,10 @@ A Markdown finding row looks like:
 | Risk | Severity | Rule | Location | Crypto family | Category | Evidence |
 | ---: | --- | --- | --- | --- | --- | --- |
 | 100 | critical | rsa_private_key_marker | auth_service.py:10 | RSA | private_key | `-----BEGIN RSA PRIVATE KEY-----` |
+
+### Reading the evidence
+
+An [eight-file synthetic check](tests/test_example_inventory.py) compares JWT rule hits with the public-key algorithms explicitly configured in each file. The scanner flags all four positive files and two of four negative files. The two extra matches come from a `jwt_algorithm` field containing `HS256` and a note about an earlier `RS256` setting. That is **4/6 precision and 4/4 recall** at the file level on these deliberately chosen cases. The sample illustrates why a reviewer needs context. It is too small to estimate accuracy on other codebases.
 
 ## Risk scoring
 
@@ -198,7 +228,7 @@ Within one suppression entry, **all configured selectors must match**; separate 
 
 Baseline mode compares the current scan's findings after suppressions with the findings saved in a previous `crypto_inventory.json`, and writes `baseline_diff.json` with new, resolved, and unchanged findings. Suppressed findings are omitted from the inventory, not retained as accepted findings. Adding a suppression can therefore mark a previously reported finding as resolved without changing the source; removing a suppression can make a finding appear new when it was absent from the baseline.
 
-You can use the output directory's existing `crypto_inventory.json` as `--baseline`: the comparison reads that inventory before replacing it with the current scan. This creates a rolling baseline, so the next run compares against the most recent successful scan. Keep the baseline in a separate location if you need to preserve a historical inventory.
+You can use the output directory's existing `crypto_inventory.json` as `--baseline`: the comparison reads that inventory before replacing it with the current scan. This creates a rolling baseline. Even a gate result of `3` replaces that inventory after writing the reports. For repeatable checks, keep the approved baseline outside the output directory.
 
 Baseline identity uses `rule_id`, the target-relative `file_path`, and `matched_text`, not the line number. Moving the same match within a file can remain unchanged; renaming the file produces resolved findings at the old path and new findings at the new path. “Unchanged” means the finding identity matched, not that all metadata stayed the same: severity, confidence, and risk-score changes do not change that classification. Compare the inventories themselves when reviewing risk changes, rather than relying only on new/resolved counts.
 
@@ -237,5 +267,9 @@ Future:
 
 ```bash
 pytest
-python -m pqc_scanner scan examples/mock_enterprise_app --out reports/mock_enterprise_app
+python scripts/example_reports.py --check
 ```
+
+To refresh the checked-in example after an intentional change, run `python scripts/example_reports.py` and review the diff. The script records the raw scan in `unsuppressed_inventory.json`, then applies the example policy to the same files and compares the resulting inventory with that raw baseline. The three resolved findings reflect a policy change. The example source files stayed the same.
+
+CI regenerates the six artifacts in a temporary directory and compares the full inventories, per-family totals, diff, Markdown, CSV and SARIF. It ignores generation timestamps and line endings. The separate gated CLI run uses the suppression-aware inventory as its baseline, so an unchanged mock application produces zero new findings.

@@ -33,9 +33,15 @@ CSV_FIELDS = [
 
 
 def write_reports(result: ScanResult, output_dir: Path, baseline_path: Path | None = None) -> dict[str, Path]:
+    return write_report_set(result, output_dir, compare_to_baseline(result, baseline_path))
+
+
+def write_report_set(
+    result: ScanResult, output_dir: Path, baseline_diff: BaselineDiff | None
+) -> dict[str, Path]:
+    """Write the exact comparison used for the CLI policy decision."""
     output = Path(output_dir)
     output.mkdir(parents=True, exist_ok=True)
-    baseline_diff = compare_to_baseline(result, baseline_path)
     paths = {
         "json": output / JSON_NAME,
         "markdown": output / MARKDOWN_NAME,

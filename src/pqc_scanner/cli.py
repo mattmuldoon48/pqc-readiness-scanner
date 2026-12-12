@@ -6,8 +6,8 @@ from pathlib import Path
 from rich.console import Console
 from rich.table import Table
 
-from .baseline import BaselineLoadError
-from .reports import write_reports
+from .baseline import BaselineLoadError, compare_to_baseline
+from .reports import write_report_set
 from .rules import RuleLoadError
 from .scanner import scan_path
 
@@ -23,6 +23,11 @@ def build_parser() -> argparse.ArgumentParser:
     scan.add_argument("--rules", type=Path, default=None, help="optional YAML rules file")
     scan.add_argument("--suppressions", type=Path, default=None, help="optional YAML suppressions file")
     scan.add_argument("--baseline", type=Path, default=None, help="previous crypto_inventory.json for diff output")
+    scan.add_argument(
+        "--fail-on-new-high",
+        action="store_true",
+        help="exit 3 after writing reports if a new high or critical finding appears (requires --baseline)",
+    )
     return parser
 
 
@@ -30,7 +35,16 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     if args.command == "scan":
-        return run_scan(args.target_path, args.output_dir, args.rules, args.suppressions, args.baseline)
+        if args.fail_on_new_high and args.baseline is None:
+            parser.error("--fail-on-new-high requires --baseline")
+        return run_scan(
+            args.target_path,
+            args.output_dir,
+            args.rules,
+            args.suppressions,
+            args.baseline,
+            fail_on_new_high=args.fail_on_new_high,
+        )
     parser.error("unknown command")
     return 2
 
@@ -41,8 +55,12 @@ def run_scan(
     rules_path: Path | None = None,
     suppressions_path: Path | None = None,
     baseline_path: Path | None = None,
+    *,
+    fail_on_new_high: bool = False,
 ) -> int:
     try:
+        if fail_on_new_high and baseline_path is None:
+            raise ValueError("--fail-on-new-high requires --baseline")
         with console.status("Scanning for cryptographic indicators..."):
             result = scan_path(
                 target_path,
@@ -50,7 +68,8 @@ def run_scan(
                 rules_path=rules_path,
                 suppressions_path=suppressions_path,
             )
-            paths = write_reports(result, output_dir, baseline_path=baseline_path)
+            diff = compare_to_baseline(result, baseline_path)
+            paths = write_report_set(result, output_dir, diff)
     except (FileNotFoundError, NotADirectoryError, RuleLoadError, BaselineLoadError, OSError, ValueError) as exc:
         console.print(f"[red]Error:[/red] {exc}")
         return 1
@@ -65,6 +84,11 @@ def run_scan(
     console.print(table)
     for label, path in paths.items():
         console.print(f"[green]{label}[/green]: {path}")
+    if fail_on_new_high and diff is not None:
+        count = sum(f["severity"] in {"high", "critical"} for f in diff.new_findings)
+        if count:
+            console.print(f"[red]New high or critical findings: {count}[/red]")
+            return 3
     return 0
 
 

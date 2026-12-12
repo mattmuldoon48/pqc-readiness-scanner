@@ -5,7 +5,7 @@ It is a lightweight discovery aid, not a production cryptographic audit and not 
 
 ## Scan Summary
 
-- Target: `/Users/matthewmuldoon/Desktop/resume projects/pqc-readiness-scanner/examples/mock_enterprise_app`
+- Target: `examples/mock_enterprise_app`
 - Files scanned: 7
 - Total findings: 36
 - Highest risk score: 100
@@ -28,8 +28,9 @@ It is a lightweight discovery aid, not a production cryptographic audit and not 
 | EdDSA | 2 |
 | JWT public-key signatures | 11 |
 | OpenSSL | 2 |
-| RSA | 10 |
+| RSA | 9 |
 | SSH public-key cryptography | 2 |
+| Unidentified PEM key algorithm | 1 |
 | X.509 certificates | 4 |
 
 ## Findings
@@ -54,7 +55,7 @@ It is a lightweight discovery aid, not a production cryptographic audit and not 
 | 95 | high | jwt_classical_algorithms | jwt_config.json:4 | JWT public-key signatures | jwt_signing | `ES256` | Identify issuers, verifiers, key rotation flows, and standards-compatible PQC or hybrid token signing options. |
 | 95 | high | jwt_classical_algorithms | jwt_config.json:4 | JWT public-key signatures | jwt_signing | `EdDSA` | Identify issuers, verifiers, key rotation flows, and standards-compatible PQC or hybrid token signing options. |
 | 95 | high | jwt_classical_algorithms | jwt_config.json:4 | JWT public-key signatures | jwt_signing | `RS256` | Identify issuers, verifiers, key rotation flows, and standards-compatible PQC or hybrid token signing options. |
-| 45 | medium | rsa_public_key_marker | jwt_config.json:5 | RSA | public_key | `-----BEGIN PUBLIC KEY-----` | Confirm algorithm and owner; include the trust chain in PQC migration planning. |
+| 45 | medium | generic_public_key_marker | jwt_config.json:5 | Unidentified PEM key algorithm | public_key | `-----BEGIN PUBLIC KEY-----` | Inspect the encoded algorithm and owning trust relationship before assigning migration priority. |
 | 60 | medium | x509_certificate_reference | jwt_config.json:6 | X.509 certificates | certificate | `x509` | Map issuing CA, certificate profile, key algorithm, consumers, and renewal automation. |
 | 70 | medium | x509_certificate_reference | nginx.conf:6 | X.509 certificates | certificate | `ssl_certificate` | Map issuing CA, certificate profile, key algorithm, consumers, and renewal automation. |
 | 80 | high | ecc_ecdsa_ecdh_reference | nginx.conf:8 | ECC | signing_key_agreement | `ECDSA` | Identify protocol owners and track standards-approved PQC or hybrid replacements for signing and key agreement. |
@@ -75,7 +76,7 @@ It is a lightweight discovery aid, not a production cryptographic audit and not 
 
 ## Baseline Diff
 
-- Baseline: `reports/mock_enterprise_app/crypto_inventory.json`
+- Baseline: `reports/mock_enterprise_app/unsuppressed_inventory.json`
 - New findings: 0
 - Resolved findings: 3
 - Unchanged findings: 36

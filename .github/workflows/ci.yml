@@ -29,3 +29,13 @@ jobs:
 
       - name: Smoke test scanner
         run: python -m pqc_scanner scan examples/mock_enterprise_app --out reports/ci_mock_enterprise_app
+
+      - name: Check the published mock reports for drift
+        run: python scripts/example_reports.py --check
+
+      - name: Compare the mock scan with its approved inventory
+        run: |
+          python -m pqc_scanner scan examples/mock_enterprise_app \
+            --suppressions examples/mock_enterprise_app/.pqc-scanner-ignore.yml \
+            --baseline reports/mock_enterprise_app/crypto_inventory.json \
+            --fail-on-new-high --out reports/ci_mock_comparison
