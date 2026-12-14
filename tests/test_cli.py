@@ -4,6 +4,19 @@ import subprocess
 import sys
 from pathlib import Path
 
+from pqc_scanner.cli import main
+
+
+def test_cli_prints_bracketed_paths_literally(tmp_path: Path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    Path("app").mkdir()
+
+    assert main(["scan", "app", "--out", "[review]"]) == 0
+    assert str(Path("[review]") / "crypto_inventory.json") in capsys.readouterr().out
+
+    assert main(["scan", "[missing]", "--out", "reports"]) == 1
+    assert "[missing]" in capsys.readouterr().out
+
 
 def test_python_module_cli_scan_generates_reports(tmp_path: Path):
     env = os.environ.copy()

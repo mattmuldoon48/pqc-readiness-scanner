@@ -5,6 +5,7 @@ from pathlib import Path
 
 from rich.console import Console
 from rich.table import Table
+from rich.text import Text
 
 from .baseline import BaselineLoadError, compare_to_baseline
 from .reports import write_report_set
@@ -71,7 +72,7 @@ def run_scan(
             diff = compare_to_baseline(result, baseline_path)
             paths = write_report_set(result, output_dir, diff)
     except (FileNotFoundError, NotADirectoryError, RuleLoadError, BaselineLoadError, OSError, ValueError) as exc:
-        console.print(f"[red]Error:[/red] {exc}")
+        console.print("[red]Error:[/red]", Text(str(exc)))
         return 1
 
     console.print("[bold green]PQC Readiness Scan Complete[/bold green]")
@@ -83,7 +84,7 @@ def run_scan(
     table.add_row("Highest risk", str(result.summary.highest_risk_score))
     console.print(table)
     for label, path in paths.items():
-        console.print(f"[green]{label}[/green]: {path}")
+        console.print(f"[green]{label}[/green]:", Text(str(path)))
     if fail_on_new_high and diff is not None:
         count = sum(f["severity"] in {"high", "critical"} for f in diff.new_findings)
         if count:
