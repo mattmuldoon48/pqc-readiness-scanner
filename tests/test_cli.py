@@ -4,6 +4,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 from pqc_scanner.cli import main
 
 
@@ -61,6 +63,20 @@ def test_cli_missing_target_exits_nonzero(tmp_path: Path):
 
     assert completed.returncode == 1
     assert "does not exist" in completed.stdout
+
+
+@pytest.mark.parametrize("kind", ["rules", "suppressions"])
+def test_cli_rejects_non_string_yaml_keys_before_writing_reports(tmp_path: Path, capsys, kind):
+    target = tmp_path / "app"
+    target.mkdir()
+    config = tmp_path / "config.yml"
+    # PyYAML reads an unquoted 'on' key as a boolean.
+    config.write_text(f"{kind}:\n  - on: true\n", encoding="utf-8")
+    output = tmp_path / "reports"
+
+    assert main(["scan", str(target), f"--{kind}", str(config), "--out", str(output)]) == 1
+    assert "entry 1 must use string keys" in capsys.readouterr().out
+    assert not output.exists()
 
 
 def test_cli_invalid_pattern_type_reports_configuration_error(tmp_path: Path):

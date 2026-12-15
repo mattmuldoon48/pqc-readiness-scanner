@@ -39,6 +39,8 @@ def load_rules(path: Path | None = None) -> list[Rule]:
         for index, item in enumerate(raw["rules"], start=1):
             if not isinstance(item, dict):
                 raise RuleLoadError(f"Rule entry {index} must be an object")
+            if any(not isinstance(key, str) for key in item):
+                raise RuleLoadError(f"Rule entry {index} must use string keys")
             rules.append(Rule(**item))
     except ValidationError as exc:
         raise RuleLoadError(f"Invalid rule definition: {exc}") from exc

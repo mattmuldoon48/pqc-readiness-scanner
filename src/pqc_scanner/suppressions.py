@@ -51,6 +51,8 @@ def load_suppressions(path: Path | None) -> list[Suppression]:
     for index, item in enumerate(raw["suppressions"], start=1):
         if not isinstance(item, dict):
             raise SuppressionLoadError(f"Suppression entry {index} must be an object")
+        if any(not isinstance(key, str) for key in item):
+            raise SuppressionLoadError(f"Suppression entry {index} must use string keys")
 
     try:
         suppressions = [Suppression(**item) for item in raw["suppressions"]]
