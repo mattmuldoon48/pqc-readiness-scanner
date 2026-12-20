@@ -58,7 +58,7 @@ def load_baseline_findings(path: Path) -> list[dict[str, Any]]:
     first_seen_indexes: dict[tuple[str, str, int, str], int] = {}
     for index, finding in enumerate(findings):
         try:
-            validated_finding = Finding.model_validate(finding)
+            validated_finding = Finding.model_validate(finding, strict=True)
         except ValidationError as exc:
             raise BaselineLoadError(f"Invalid baseline finding at index {index}: {exc}") from exc
         occurrence = (

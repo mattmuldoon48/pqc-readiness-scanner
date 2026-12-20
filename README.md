@@ -228,6 +228,8 @@ Within one suppression entry, **all configured selectors must match**; separate 
 
 Baseline mode compares the current scan's findings after suppressions with the findings saved in a previous `crypto_inventory.json`, and writes `baseline_diff.json` with new, resolved, and unchanged findings. Suppressed findings are omitted from the inventory, not retained as accepted findings. Adding a suppression can therefore mark a previously reported finding as resolved without changing the source; removing a suppression can make a finding appear new when it was absent from the baseline.
 
+Each baseline finding requires JSON integers for `line_number` (at least 1) and `risk_score` (0–100). Booleans, quoted numbers and decimal values such as `3.0` cause the scan to exit with status `1` before writing reports.
+
 You can use the output directory's existing `crypto_inventory.json` as `--baseline`: the comparison reads that inventory before replacing it with the current scan. This creates a rolling baseline. Even a gate result of `3` replaces that inventory after writing the reports. For repeatable checks, keep the approved baseline outside the output directory.
 
 Baseline identity uses `rule_id`, the target-relative `file_path`, and `matched_text`, not the line number. Moving the same match within a file can remain unchanged; renaming the file produces resolved findings at the old path and new findings at the new path. “Unchanged” means the finding identity matched, not that all metadata stayed the same: severity, confidence, and risk-score changes do not change that classification. Compare the inventories themselves when reviewing risk changes, rather than relying only on new/resolved counts.

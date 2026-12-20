@@ -248,8 +248,12 @@ def test_baseline_loader_rejects_duplicate_findings(tmp_path: Path):
     ("field", "invalid_value"),
     [
         ("line_number", 0),
+        ("line_number", True),
+        ("line_number", "42"),
+        ("line_number", 3.0),
         ("severity", "urgent"),
         ("risk_score", 101),
+        ("risk_score", "50"),
     ],
 )
 def test_baseline_loader_rejects_invalid_finding_fields(tmp_path: Path, field: str, invalid_value: object):
