@@ -227,12 +227,16 @@ def sarif_level(severity: str) -> str:
     return "note"
 
 
+def _single_line(value: object) -> str:
+    return re.sub(r"\r\n?|\n", " ", str(value))
+
+
 def escape_md(value: object) -> str:
-    return str(value).replace("|", "\\|").replace("\n", " ")
+    return _single_line(value).replace("|", "\\|")
 
 
 def _inline_code(value: object) -> str:
-    text = str(value).replace("\n", " ")
+    text = _single_line(value)
     delimiter = "`" * (max((len(run) for run in re.findall(r"`+", text)), default=0) + 1)
     if text.startswith("`") or text.endswith("`") or (
         text.startswith(" ") and text.endswith(" ") and text.strip()

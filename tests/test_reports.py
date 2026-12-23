@@ -13,6 +13,7 @@ from pqc_scanner.baseline import (
 )
 from pqc_scanner.reports import (
     BASELINE_DIFF_NAME,
+    render_markdown,
     render_sarif,
     write_reports,
 )
@@ -393,6 +394,22 @@ def test_sarif_severity_is_independent_of_contextual_risk(tmp_path: Path):
     rule, = run["tool"]["driver"]["rules"]
     assert rule["id"] == "rsa_config"
     assert rule["properties"]["severity"] == "high"
+
+
+@pytest.mark.parametrize("line_break", ["\r\n", "\r", "\n"])
+def test_markdown_keeps_multiline_values_in_one_finding_row(tmp_path: Path, line_break: str):
+    (tmp_path / "example.txt").write_text("ECDSA\n", encoding="utf-8")
+    result = scan_path(tmp_path)
+    finding, = result.findings
+    finding.recommendation = f"review{line_break}owner"
+    result.target_path = f"example{line_break}app"
+
+    markdown = render_markdown(result)
+    findings = MarkdownIt().enable("table").render(markdown.partition("## Findings")[2])
+
+    assert findings.count("<td") == 8
+    assert "<td>review owner</td>" in findings
+    assert "- Target: `example app`" in markdown
 
 
 def test_markdown_preserves_literal_code_evidence_and_paths(tmp_path: Path):
