@@ -46,7 +46,7 @@ def load_baseline_findings(path: Path) -> list[dict[str, Any]]:
     baseline_path = Path(path)
     try:
         raw = json.loads(baseline_path.read_text(encoding="utf-8"))
-    except OSError as exc:
+    except (OSError, UnicodeDecodeError) as exc:
         raise BaselineLoadError(f"Could not read baseline {baseline_path}: {exc}") from exc
     except json.JSONDecodeError as exc:
         raise BaselineLoadError(f"Could not parse baseline {baseline_path}: {exc}") from exc

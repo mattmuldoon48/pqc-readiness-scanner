@@ -38,7 +38,7 @@ def load_suppressions(path: Path | None) -> list[Suppression]:
     suppression_path = Path(path)
     try:
         raw = yaml.safe_load(suppression_path.read_text(encoding="utf-8"))
-    except OSError as exc:
+    except (OSError, UnicodeDecodeError) as exc:
         raise SuppressionLoadError(f"Could not read suppressions file {suppression_path}: {exc}") from exc
     except yaml.YAMLError as exc:
         raise SuppressionLoadError(f"Could not parse suppressions file {suppression_path}: {exc}") from exc

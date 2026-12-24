@@ -65,6 +65,20 @@ def test_cli_missing_target_exits_nonzero(tmp_path: Path):
     assert "does not exist" in completed.stdout
 
 
+@pytest.mark.parametrize("kind", ["rules", "suppressions", "baseline"])
+def test_cli_identifies_invalid_utf8_input(tmp_path: Path, monkeypatch, capsys, kind):
+    monkeypatch.chdir(tmp_path)
+    Path("app").mkdir()
+    bad_input = Path("bad-input.json" if kind == "baseline" else "bad-input.yml")
+    bad_input.write_bytes(b"\xff")
+
+    assert main(["scan", "app", f"--{kind}", str(bad_input), "--out", "reports"]) == 1
+    message = capsys.readouterr().out
+    assert bad_input.name in message
+    assert "utf-8" in message.lower()
+    assert not Path("reports").exists()
+
+
 @pytest.mark.parametrize("kind", ["rules", "suppressions"])
 def test_cli_rejects_non_string_yaml_keys_before_writing_reports(tmp_path: Path, capsys, kind):
     target = tmp_path / "app"

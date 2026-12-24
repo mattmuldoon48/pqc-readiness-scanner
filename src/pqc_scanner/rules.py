@@ -24,7 +24,7 @@ def load_rules(path: Path | None = None) -> list[Rule]:
     try:
         with rule_path.open("r", encoding="utf-8") as handle:
             raw = yaml.safe_load(handle)
-    except OSError as exc:
+    except (OSError, UnicodeDecodeError) as exc:
         raise RuleLoadError(f"Could not read rules file {rule_path}: {exc}") from exc
     except yaml.YAMLError as exc:
         raise RuleLoadError(f"Could not parse rules file {rule_path}: {exc}") from exc
