@@ -76,13 +76,17 @@ def run_scan(
         return 1
 
     console.print("[bold green]PQC Readiness Scan Complete[/bold green]")
-    table = Table(title="PQC Readiness Scan Complete")
+    table = Table()
     table.add_column("Metric")
     table.add_column("Value", justify="right")
     table.add_row("Files scanned", str(result.files_scanned))
     table.add_row("Findings", str(result.summary.total_findings))
     table.add_row("Highest risk", str(result.summary.highest_risk_score))
     console.print(table)
+    if result.warnings:
+        count = len(result.warnings)
+        label = "warning" if count == 1 else "warnings"
+        console.print(f"[bold yellow]{count} {label}.[/bold yellow] See the Markdown report for details.")
     for label, path in paths.items():
         console.print(f"[green]{label}[/green]:", Text(str(path)))
     if fail_on_new_high and diff is not None:

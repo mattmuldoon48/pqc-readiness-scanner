@@ -48,6 +48,7 @@ def test_python_module_cli_scan_generates_reports(tmp_path: Path):
     inventory = json.loads((tmp_path / "crypto_inventory.json").read_text(encoding="utf-8"))
     assert inventory["summary"]["total_findings"] > 0
     assert "PQC Readiness Scan Complete" in completed.stdout
+    assert "See the Markdown report" not in completed.stdout
 
 
 def test_cli_missing_target_exits_nonzero(tmp_path: Path):
@@ -196,7 +197,7 @@ def test_cli_invalid_baseline_preserves_existing_reports(tmp_path: Path):
     assert {path.name: path.read_bytes() for path in output.iterdir()} == original
 
 
-def test_cli_partial_scan_preserves_warnings_in_reports(tmp_path: Path):
+def test_cli_partial_scan_displays_warning_count_and_preserves_details(tmp_path: Path):
     target = tmp_path / "app"
     target.mkdir()
     (target / "key.pem").write_text(
@@ -223,5 +224,6 @@ def test_cli_partial_scan_preserves_warnings_in_reports(tmp_path: Path):
         finding["rule_id"] for finding in inventory["findings"]
     }
     assert [warning["file_path"] for warning in inventory["warnings"]] == ["binary.dat"]
+    assert "1 warning. See the Markdown report" in completed.stdout
     markdown = (output / "pqc_readiness_report.md").read_text(encoding="utf-8")
     assert "`binary.dat`" in markdown.partition("## Warnings\n")[2]

@@ -139,7 +139,7 @@ SARIF URI-encodes those relative paths but does not embed the scan root. Configu
 
 Finding totals count retained inventory entries, not unique keys/assets or every regex hit. Repeated matches with the same reported snippet, rule, line number, and file collapse to one finding, including matches from overlapping patterns. Different files, lines, rules, or reported snippets remain separate entries, so one source line can still contribute multiple findings.
 
-By default, a completed scan exits with status `0` even when critical findings or warnings are present. Enable [the baseline gate](#check-new-findings-in-ci) to block new high or critical entries. Check the inventory's `warnings` array for files the scanner skipped.
+By default, a completed scan exits with status `0` even when critical findings or warnings are present. Enable [the baseline gate](#check-new-findings-in-ci) to block new high or critical entries. When a scan produces warnings, the CLI shows the count below the summary table. Check the Markdown report's **Warnings** section or the inventory's `warnings` array for details.
 
 ### Handling report artifacts
 
